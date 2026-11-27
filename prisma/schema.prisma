@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String
+  name          String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  memberships   Membership[]
+  entries       Entry[]
+  groupInvites  GroupInvite[] @relation("InvitedBy")
+}
+
+model Group {
+  id          String   @id @default(cuid())
+  name        String
+  inviteCode  String   @unique @default(cuid())
+  seasonStart DateTime // Inizio stagione (es. 1 Dicembre)
+  seasonEnd   DateTime // Fine stagione (7 mesi dopo)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  memberships Membership[]
+  categories  Category[]
+  invites     GroupInvite[]
+  entries     Entry[]
+}
+
+model Membership {
+  id        String   @id @default(cuid())
+  userId    String
+  groupId   String
+  role      Role     @default(MEMBER)
+  joinedAt  DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupId])
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+model GroupInvite {
+  id        String   @id @default(cuid())
+  groupId   String
+  invitedBy String
+  email     String
+  code      String   @unique @default(cuid())
+  accepted  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  group     Group       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  inviter   User        @relation("InvitedBy", fields: [invitedBy], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  groupId     String
+  name        String
+  description String?
+  points      Int
+  icon        String?
+  color       String?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  entries     Entry[]
+}
+
+model Entry {
+  id          String   @id @default(cuid())
+  userId      String
+  groupId     String
+  categoryId  String
+  date        DateTime
+  note        String?
+  points      Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, date])
+  @@index([userId, groupId])
+}
