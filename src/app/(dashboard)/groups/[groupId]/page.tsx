@@ -193,6 +193,14 @@ export default function GroupDashboardPage() {
               >
                 📝 Azioni
               </button>
+              <Link
+                href={`/groups/${groupId}/gallery`}
+                className={`py-3 px-1 border-b-2 font-medium text-sm ${
+                  'border-purple-500 text-purple-600'
+                }`}
+              >
+                🖼️ Galleria
+              </Link>
               {isAdmin && (
                 <button
                   onClick={() => setActiveTab('admin')}
@@ -300,20 +308,74 @@ function LeaderboardView({ leaderboard }: { leaderboard: LeaderboardData }) {
 function EntriesView({ group, entries, onRefresh }: { group: Group; entries: Entry[]; onRefresh: () => void }) {
   const [showEntryModal, setShowEntryModal] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isUploading, setIsUploading] = useState(false)
   const [formData, setFormData] = useState({
     categoryId: '',
     date: new Date().toISOString().split('T')[0],
     note: '',
     photoUrl: '',
   })
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const activeCategories = group.categories.filter((c) => c.isActive)
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      if (!file.type.startsWith('image/')) {
+        setError('Il file deve essere un\'immagine')
+        return
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        setError('Il file non può superare i 5MB')
+        return
+      }
+      setError(null)
+      setPhotoFile(file)
+      setPhotoPreview(URL.createObjectURL(file))
+    }
+  }
+
+  const removePhoto = () => {
+    setPhotoFile(null)
+    setPhotoPreview(null)
+    setFormData({ ...formData, photoUrl: '' })
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
     setIsSubmitting(true)
+
+    let photoUrl = formData.photoUrl
+
+    // If a file was selected, upload it first
+    if (photoFile) {
+      setIsUploading(true)
+      try {
+        const formDataUpload = new FormData()
+        formDataUpload.append('file', photoFile)
+        const uploadResponse = await fetch('/api/upload', {
+          method: 'POST',
+          body: formDataUpload,
+        })
+        if (!uploadResponse.ok) {
+          const result = await uploadResponse.json()
+          throw new Error(result.error || 'Errore durante l\'upload')
+        }
+        const { url } = await uploadResponse.json()
+        photoUrl = url
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Errore durante l\'upload della foto')
+        setIsSubmitting(false)
+        setIsUploading(false)
+        return
+      } finally {
+        setIsUploading(false)
+      }
+    }
 
     try {
       const response = await fetch('/api/entries', {
@@ -324,7 +386,7 @@ function EntriesView({ group, entries, onRefresh }: { group: Group; entries: Ent
           categoryId: formData.categoryId,
           date: new Date(formData.date).toISOString(),
           note: formData.note,
-          photoUrl: formData.photoUrl,
+          photoUrl,
         }),
       })
 
@@ -336,6 +398,8 @@ function EntriesView({ group, entries, onRefresh }: { group: Group; entries: Ent
 
       setShowEntryModal(false)
       setFormData({ categoryId: '', date: new Date().toISOString().split('T')[0], note: '', photoUrl: '' })
+      setPhotoFile(null)
+      setPhotoPreview(null)
       onRefresh()
     } catch {
       setError('Si è verificato un errore')
@@ -441,7 +505,7 @@ function EntriesView({ group, entries, onRefresh }: { group: Group; entries: Ent
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4" onReset={() => { setPhotoFile(null); setPhotoPreview(null); setError(null); }}>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Categoria</label>
                 <select
@@ -485,6 +549,20 @@ function EntriesView({ group, entries, onRefresh }: { group: Group; entries: Ent
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Foto prova (opzionale)</label>
+
+                {/* File upload */}
+                <div className="mb-2">
+                  <label className="block text-sm text-gray-600 mb-1">Oppure carica dal dispositivo:</label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoChange}
+                    disabled={isUploading || isSubmitting}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
+                  />
+                </div>
+
+                {/* URL input */}
                 <input
                   type="url"
                   value={formData.photoUrl}
@@ -493,22 +571,48 @@ function EntriesView({ group, entries, onRefresh }: { group: Group; entries: Ent
                   placeholder="https://esempio.com/foto.jpg"
                 />
                 <p className="mt-1 text-xs text-gray-500">Incolla qui il link a una foto (es. da Imgur, Google Drive, ecc.)</p>
+
+                {/* Preview */}
+                {photoPreview && (
+                  <div className="mt-3 relative max-w-xs">
+                    <img
+                      src={photoPreview}
+                      alt="Anteprima"
+                      className="w-full h-auto rounded-lg border border-gray-200"
+                    />
+                    <button
+                      type="button"
+                      onClick={removePhoto}
+                      className="absolute top-2 right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center hover:bg-red-600"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end space-x-3 pt-4">
                 <button
                   type="button"
-                  onClick={() => setShowEntryModal(false)}
+                  onClick={() => {
+                    setShowEntryModal(false)
+                    setFormData({ categoryId: '', date: new Date().toISOString().split('T')[0], note: '', photoUrl: '' })
+                    setPhotoFile(null)
+                    setPhotoPreview(null)
+                    setError(null)
+                  }}
                   className="px-4 py-2 text-gray-600 hover:text-gray-900 font-medium"
                 >
                   Annulla
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isUploading}
                   className="px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 disabled:opacity-50"
                 >
-                  {isSubmitting ? 'Salvataggio...' : 'Salva azione'}
+                  {isUploading ? 'Upload foto...' : isSubmitting ? 'Salvataggio...' : 'Salva azione'}
                 </button>
               </div>
             </form>
