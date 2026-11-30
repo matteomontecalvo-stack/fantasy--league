@@ -90,6 +90,7 @@ model Entry {
   date        DateTime
   note        String?
   points      Int
+  photoUrl    String?  @db.Text
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

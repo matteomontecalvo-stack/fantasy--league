@@ -7,7 +7,7 @@ const createCategorySchema = z.object({
   groupId: z.string().cuid(),
   name: z.string().min(2).max(50),
   description: z.string().optional(),
-  points: z.number().int().min(1).max(100),
+  points: z.number().int().min(-100).max(100),
   icon: z.string().optional(),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   sortOrder: z.number().int().default(0),

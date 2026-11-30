@@ -9,6 +9,7 @@ const createEntrySchema = z.object({
   categoryId: z.string().cuid(),
   date: z.string().datetime(),
   note: z.string().max(500).optional(),
+  photoUrl: z.string().url().optional().or(z.literal('')),
 })
 
 export async function GET(request: NextRequest) {
@@ -103,6 +104,7 @@ export async function POST(request: NextRequest) {
         categoryId: data.categoryId,
         date: entryDate,
         note: data.note,
+        photoUrl: data.photoUrl || null,
         points: category.points, // Snapshot dei punti al momento
       },
       include: {

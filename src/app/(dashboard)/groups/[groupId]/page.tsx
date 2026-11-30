@@ -55,6 +55,7 @@ interface Entry {
   date: string
   note: string | null
   points: number
+  photoUrl: string | null
   category: Category
   user: { id: string; name: string | null }
 }
@@ -303,6 +304,7 @@ function EntriesView({ group, entries, onRefresh }: { group: Group; entries: Ent
     categoryId: '',
     date: new Date().toISOString().split('T')[0],
     note: '',
+    photoUrl: '',
   })
   const [error, setError] = useState<string | null>(null)
 
@@ -322,6 +324,7 @@ function EntriesView({ group, entries, onRefresh }: { group: Group; entries: Ent
           categoryId: formData.categoryId,
           date: new Date(formData.date).toISOString(),
           note: formData.note,
+          photoUrl: formData.photoUrl,
         }),
       })
 
@@ -332,7 +335,7 @@ function EntriesView({ group, entries, onRefresh }: { group: Group; entries: Ent
       }
 
       setShowEntryModal(false)
-      setFormData({ categoryId: '', date: new Date().toISOString().split('T')[0], note: '' })
+      setFormData({ categoryId: '', date: new Date().toISOString().split('T')[0], note: '', photoUrl: '' })
       onRefresh()
     } catch {
       setError('Si è verificato un errore')
@@ -391,10 +394,26 @@ function EntriesView({ group, entries, onRefresh }: { group: Group; entries: Ent
                   <h3 className="font-medium text-gray-900">{entry.category.name}</h3>
                   <p className="text-sm text-gray-500">{formatDate(entry.date)}</p>
                   {entry.note && <p className="text-sm text-gray-600 mt-1">{entry.note}</p>}
+                  {entry.photoUrl && (
+                    <a
+                      href={entry.photoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-block"
+                    >
+                      <img
+                        src={entry.photoUrl}
+                        alt="Foto prova"
+                        className="max-w-xs max-h-24 rounded-lg border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity"
+                      />
+                    </a>
+                  )}
                 </div>
               </div>
               <div className="flex items-center space-x-4">
-                <span className="text-xl font-bold text-indigo-600">+{entry.points} pts</span>
+                <span className={`text-xl font-bold ${entry.points >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {entry.points >= 0 ? '+' : ''}{entry.points} pts
+              </span>
                 <button
                   onClick={() => handleDelete(entry.id)}
                   className="text-gray-400 hover:text-red-600 transition-colors"
@@ -462,6 +481,18 @@ function EntriesView({ group, entries, onRefresh }: { group: Group; entries: Ent
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   placeholder="Cosa è successo?"
                 />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Foto prova (opzionale)</label>
+                <input
+                  type="url"
+                  value={formData.photoUrl}
+                  onChange={(e) => setFormData({ ...formData, photoUrl: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  placeholder="https://esempio.com/foto.jpg"
+                />
+                <p className="mt-1 text-xs text-gray-500">Incolla qui il link a una foto (es. da Imgur, Google Drive, ecc.)</p>
               </div>
 
               <div className="flex justify-end space-x-3 pt-4">
@@ -765,16 +796,17 @@ function AdminView({ group, onRefresh }: { group: Group; onRefresh: () => void }
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Punti</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Punti (positivi o negativi)</label>
                 <input
                   type="number"
                   value={formData.points}
                   onChange={(e) => setFormData({ ...formData, points: parseInt(e.target.value) })}
                   required
-                  min={1}
+                  min={-100}
                   max={100}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
+                <p className="mt-1 text-xs text-gray-500">Usa valori negativi per penalità (es. -4 per \"Figura di merda\")</p>
               </div>
 
               <div>
