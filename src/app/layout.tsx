@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
-import { ThemedBackground } from '@/components/ui/ThemedBackground'
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -25,10 +24,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="it" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col relative">
-        <ThemedBackground intensity="medium" />
-        {children}
-      </body>
+      <body className="min-h-full flex flex-col bg-gray-50">{children}</body>
     </html>
   )
 }
