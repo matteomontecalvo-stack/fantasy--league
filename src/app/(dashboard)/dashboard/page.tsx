@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { auth, signOut } from '@/lib/auth'
+import { SubtleBackground } from '@/components/ui/ThemedBackground'
 
 const createGroupSchema = z.object({
   name: z.string().min(2, 'Il nome deve essere di almeno 2 caratteri').max(100),
@@ -102,7 +103,8 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 relative">
+      <SubtleBackground />
       <header className="bg-white shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
