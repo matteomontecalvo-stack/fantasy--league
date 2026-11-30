@@ -15,6 +15,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Fantasy League - La tua competizione tra amici",
   description: "Crea gruppi, definisci categorie personalizzate e competi in una stagione di 7 mesi con i tuoi amici",
+  icons: {
+    icon: '/favicon.png',
+  },
 }
 
 export default function RootLayout({
