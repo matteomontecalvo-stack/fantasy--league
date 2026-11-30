@@ -9,7 +9,10 @@ export default function Home() {
       <ThemedBackground intensity="high" />
       <header className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="flex justify-between items-center">
-          <h1 className="text-3xl font-bold text-gray-900">Fantasy League</h1>
+          <div className="flex items-center space-x-3">
+            <img src="/fantasy-logo.png" alt="Fantasy League" className="h-12 w-12 rounded-full object-cover ring-2 ring-indigo-500/40" />
+            <h1 className="text-3xl font-bold text-gray-900">Fantasy League</h1>
+          </div>
           <div className="flex items-center space-x-4">
             <Link href="/login" className="text-gray-600 hover:text-gray-900 font-medium">
               Accedi
